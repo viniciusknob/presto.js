@@ -59,7 +59,7 @@
       selectOption = (selector, optionByText) => {
         const select = $(selector);
         const target = Array.from(select.options).find((x) =>
-          new RegExp(optionByText).test(x.textContent)
+          new RegExp(optionByText).test(x.textContent),
         );
         if (target) {
           target.selected = true;
@@ -81,6 +81,7 @@
           if (firstItem?.length) {
             clearInterval(interval);
             firstItem.trigger("mouseenter").trigger("click");
+            el.blur();
           }
         }, 250);
       },

@@ -11,14 +11,27 @@
       MODAL_INPUT_APPOINTMENTS_DAYS_SELECTOR = "#presto-appointments-days",
       MODAL_INPUT_APPOINTMENTS_MONTH_YEAR_SELECTOR =
         "#presto-appointments-month-year",
+      MODAL_INPUT_AUTHORIZATION_DATE_SELECTOR = "#presto-authorization-date",
       MODAL_INPUT_APPOINTMENTS_UNIT_VALUE_SELECTOR =
         "#presto-appointments-unit-value";
 
-    const __buildTasksForDefaultData = async () => {
-        const formatBRDate = (date) => {
-          const intlOpt = { day: "2-digit", month: "2-digit", year: "numeric" };
-          return new Intl.DateTimeFormat("pt-BR", intlOpt).format(date);
-        };
+    const formatBRDate = (date) => {
+        const intlOpt = { day: "2-digit", month: "2-digit", year: "numeric" };
+        return new Intl.DateTimeFormat("pt-BR", intlOpt).format(date);
+      },
+      parseToDate = (dateText) => {
+        if (!dateText) return null;
+
+        const [year, month, day] = dateText.split("-").map(Number);
+        if (!day || !month || !year) return null;
+
+        return new Date(year, month - 1, day);
+      };
+
+    const __buildTasksForDefaultData = async (authorizationDateText) => {
+        const authorizationDate = parseToDate(authorizationDateText);
+        const passwordExpirationDate = new Date(authorizationDate);
+        passwordExpirationDate.setDate(passwordExpirationDate.getDate() + 34);
 
         let carteira = undefined;
         $$(".linha").forEach((line) => {
@@ -46,14 +59,13 @@
         const { Taskier } = CommonsHelper;
 
         return Taskier.mapToFunc([
-          Taskier.toText("#numero-guia-principal", "0"),
-          Taskier.toText("#data-autorizacao", formatBRDate(new Date())),
-          Taskier.toFunc(() => {
-            const d = new Date();
-            d.setDate(d.getDate() + 90);
-            const sel = "#data-validade-senha";
-            $(sel).value = formatBRDate(d);
-          }),
+          // Taskier.toText("#numero-guia-principal", "0"), // deixou de existir em 04/11/2026
+          Taskier.toText("#numero-guia-operadora", "0"), // passou a existir em 04/11/2026
+          Taskier.toText("#data-autorizacao", formatBRDate(authorizationDate)),
+          Taskier.toText(
+            "#data-validade-senha",
+            formatBRDate(passwordExpirationDate),
+          ),
           Taskier.toText(
             "#nome-profissional-solicitante",
             patient?.specialist?.name || "",
@@ -74,9 +86,39 @@
           Taskier.toSelect("#indicador-acidente", "Não Acidente"),
           Taskier.toSelect("#tipo-consulta", "Retorno"),
           Taskier.toSelect("#regime-atendimento", "Ambulatorial"),
-          Taskier.toFunc(() => {
+          Taskier.toFunc(async () => {
             CommonsHelper.selectOption("#tipo-atendimento", "Outras Terapias");
-            setTimeout(() => jQuery(".ui-dialog-content").dialog("close"), 500);
+            await new Promise((resolve) => {
+              const $dialog = jQuery(".ui-dialog-content");
+
+              // Se o dialog já existe, fecha imediatamente
+              if ($dialog.length > 0) {
+                $dialog.dialog("close");
+                resolve();
+                return;
+              }
+
+              // Observa o DOM para detectar quando o dialog aparecer
+              const observer = new MutationObserver(() => {
+                const $newDialog = jQuery(".ui-dialog-content");
+                if ($newDialog.length > 0) {
+                  observer.disconnect();
+                  $newDialog.dialog("close");
+                  resolve();
+                }
+              });
+
+              observer.observe(document.body, {
+                childList: true,
+                subtree: true,
+              });
+
+              // Fallback: se o dialog não aparecer em 5s, para de observar
+              setTimeout(() => {
+                observer.disconnect();
+                resolve();
+              }, 2000);
+            });
           }),
         ]);
       },
@@ -86,6 +128,19 @@
         const selector = ".bt-excluir-procedimento-realizado";
         $$(selector).forEach((e) => e.click());
       },
+      __waitForProcedureDescription = async (timeoutMs = 10000) => {
+        const selector = "[name='per.descricao-procedimento']";
+        const start = Date.now();
+
+        while (Date.now() - start < timeoutMs) {
+          const input = $(selector);
+          if (input?.value?.trim()) {
+            return;
+          }
+
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      },
       _addAppointment = async (days, monthYear, unitValue) => {
         if (!days || days.length === 0) {
           return;
@@ -94,9 +149,9 @@
         for (const day of days) {
           $("[name='per.data']").value = `${day}/${monthYear}`;
           $("[name='per.codigo-procedimento']").value = "50000470";
-          $("[class='sasbt1 btn-busca-procedimento']").click();
+          $("a.busca-servicos").click();
 
-          await new Promise((resolve) => setTimeout(resolve, 1000));
+          await __waitForProcedureDescription();
 
           $("[name='per.quantidade']").value = "1";
           $("[name='per.valor-unitario']").value = unitValue;
@@ -116,9 +171,19 @@
         let _daysCurrentMonth = $(
           MODAL_INPUT_APPOINTMENTS_MONTH_YEAR_SELECTOR,
         ).value?.trim();
+        let _authorizationDate = $(
+          MODAL_INPUT_AUTHORIZATION_DATE_SELECTOR,
+        ).value?.trim();
 
         if (!_daysMonthBefore && !_daysCurrentMonth) {
           Snackbar.fire("Informe os dias de pelo menos um dos meses!");
+          return;
+        }
+
+        if (!_authorizationDate || !parseToDate(_authorizationDate)) {
+          Snackbar.fire(
+            "Informe uma Data da Autorização válida no formato DD/MM/AAAA!",
+          );
           return;
         }
 
@@ -147,7 +212,7 @@
         const { Taskier } = CommonsHelper;
 
         const tasks = [
-          ...(await __buildTasksForDefaultData()),
+          ...(await __buildTasksForDefaultData(_authorizationDate)),
           ...Taskier.mapToFunc([
             Taskier.toFunc(__removeInitialAppointment),
             Taskier.toFunc(async () => {
@@ -238,6 +303,18 @@
               id: MODAL_INPUT_APPOINTMENTS_MONTH_YEAR_SELECTOR.substring(1),
             },
             helpText: "Ex.: 7,14,21,28",
+          }),
+        );
+
+        content.appendChild(
+          Modal.helpers.buildFormGroup({
+            textLabel: "DATA DA AUTORIZAÇÃO",
+            input: {
+              id: MODAL_INPUT_AUTHORIZATION_DATE_SELECTOR.substring(1),
+              type: "date",
+              value: previousDate.toISOString().split("T")[0],
+            },
+            helpText: "Ex.: 05/11/2026",
           }),
         );
 

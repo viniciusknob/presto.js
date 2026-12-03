@@ -13,7 +13,7 @@
         console.log(`${fn} - Enter`);
         try {
           const tbody = document.getElementById(
-            "mainForm:resultadoPesquisaTable:tb"
+            "mainForm:resultadoPesquisaTable:tb",
           );
           const rows = $$("tr.rich-table-row", tbody);
 
@@ -74,10 +74,10 @@
                   patient.id = eCarteira.textContent.replace(/\D/g, "");
 
                   const eExecProcItems = $$(
-                    `${painelSelector} ${execProcSelector}`
+                    `${painelSelector} ${execProcSelector}`,
                   );
                   const execProc = Array.from(eExecProcItems).find(
-                    (e) => e.textContent === execProcText
+                    (e) => e.textContent === execProcText,
                   );
                   execProc.click();
                   resolve();
@@ -197,7 +197,7 @@
                     try {
                       const inputPwd = $(
                         'input[id*="senhaPacienteBiometria"]',
-                        modal
+                        modal,
                       );
                       if (inputPwd?.offsetParent) {
                         clearInterval(interval1);
@@ -263,7 +263,7 @@
                       // auth works
                       clearInterval(interval);
                       console.log(
-                        `${fn}.${fn0}.${fn1} - success => clearInterval`
+                        `${fn}.${fn0}.${fn1} - success => clearInterval`,
                       );
                       resolve();
                     } else {
@@ -272,7 +272,7 @@
                         // auth failed
                         clearInterval(interval);
                         console.log(
-                          `${fn}.${fn0}.${fn1} - errorMessage => clearInterval`
+                          `${fn}.${fn0}.${fn1} - errorMessage => clearInterval`,
                         );
                         const authBtn = $(selector.btnAuth, modal); // auth btn is recreated by JSF framework
                         authBtn.addEventListener("click", triggerBtnAuth); // config the trigger again
@@ -299,7 +299,7 @@
 
             if (!patientDB) {
               console.log(
-                `${fn} - No patient found in DB ${JSON.stringify(patient)}`
+                `${fn} - No patient found in DB ${JSON.stringify(patient)}`,
               );
             } else {
               $(selector.inputPwd, modal).value = patientDB.password;
@@ -333,7 +333,7 @@
                   setTimeout(() => {
                     $(selector.btnFinish).click();
                     resolve();
-                  }, 1000);
+                  }, 250);
                 }
               } finally {
                 console.log(`${fn}.${fn0} - Exit`);
@@ -412,7 +412,7 @@
             // console.log(`${fn} - setInterval - Enter`);
             try {
               const tbody = document.getElementById(
-                "mainForm:resultadoPesquisaTable:tb"
+                "mainForm:resultadoPesquisaTable:tb",
               );
               if (tbody?.textContent) {
                 const ePrestoSetup = $("#prestoSetup");

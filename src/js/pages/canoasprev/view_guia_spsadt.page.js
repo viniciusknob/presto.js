@@ -453,8 +453,11 @@
         try {
           __handleInputDataSolicitacao();
 
-          // preencher tipo atendimento como TERAPIA
+          // preencher tipo de atendimento como TERAPIA
           $("#tipoAtendimento").value = "3";
+
+          // preencher regime de atendimento como AMBULATORIAL
+          $("#regimeAtendimento").value = "1";
 
           __handleBtnIncluirProcedimento();
           __handleBtnGravar();

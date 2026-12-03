@@ -11,6 +11,7 @@
     ProcedimentoConsultaPage,
     FechamentoDeLotePage,
     ProcedimentoAutorizadoPage,
+    DocumentacaoObrigatoriaPage,
   } = Presto.pages;
   const { DomHelper } = Presto.modules;
   const { $ } = DomHelper;
@@ -27,6 +28,7 @@
         "#box-validacao-beneficiario",
         ".box-indicador-elegibilidade",
         ".box-padrao",
+        "#guiaPrestadorInput", // DocumentacaoObrigatoriaPage
       ]
         .map((x) => $(x))
         .some((x) => x);
@@ -42,6 +44,7 @@
       ProcedimentoConsultaPage.applyFeatures();
       FechamentoDeLotePage.applyFeatures();
       ProcedimentoAutorizadoPage.applyFeatures();
+      DocumentacaoObrigatoriaPage.applyFeatures();
     };
 
     /* Public Functions */
